@@ -1,0 +1,31 @@
+server:
+  port: 9090
+
+spring:
+  main:
+    web-application-type: reactive
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          secret-key: ${SECRET:esta_es_mi_compleja_clave_secreta}
+
+  cloud:
+    gateway:
+      routes:
+
+        - id: ms-admin
+          uri: http://ms-admin:9094
+          predicates:
+            - Path=/auth/**,/usuarios/**,/roles/**
+
+        - id: ms-reservas
+          uri: http://ms-reservas:9092
+          predicates:
+            - Path=/dependencias/**,/reservas/**
+
+        - id: ms-finanzas
+          uri: http://ms-finanzas:9093
+          predicates:
+            - Path=/movimientos/**,/pagos/**,/categorias/**,/comprobantes/**,/informes/**

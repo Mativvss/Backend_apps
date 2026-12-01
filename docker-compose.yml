@@ -1,0 +1,72 @@
+# Levantar todo con UN comando:  ./iniciar.sh  (Mac/Linux)  o  iniciar.bat  (Windows)
+# Equivale a: build-all  +  docker compose up -d --build
+#
+# MySQL va dentro de Docker (servicio "mysql"): no hace falta instalar MySQL en el computador.
+# Las bases bd_admin, bd_reservas y bd_finanzas se crean solas.
+# Si prefieres usar el MySQL instalado en tu equipo (como el ejemplo del profe), usa en cada servicio
+#   DB_HOST: host.docker.internal   y deja de usar el servicio "mysql" de este archivo.
+x-common-env: &common-env
+  SECRET: "esta_es_mi_compleja_clave_secreta"
+  DB_HOST: mysql
+  DB_USER: root
+  DB_PASS: ""
+
+services:
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+    ports:
+      - "3307:3306"   # 3307 en tu equipo para no chocar con un MySQL local en 3306
+    volumes:
+      - mysql-datos:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api-gateway:
+    build: ./api-gateway
+    ports:
+      - "9090:9090"
+    environment:
+      <<: *common-env
+    depends_on:
+      - ms-admin
+      - ms-reservas
+      - ms-finanzas
+
+  ms-admin:
+    build: ./ms-admin
+    ports:
+      - "9094:9094"
+    environment:
+      <<: *common-env
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  ms-reservas:
+    build: ./ms-reservas
+    ports:
+      - "9092:9092"
+    environment:
+      <<: *common-env
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  ms-finanzas:
+    build: ./ms-finanzas
+    ports:
+      - "9093:9093"
+    environment:
+      <<: *common-env
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  mysql-datos:
